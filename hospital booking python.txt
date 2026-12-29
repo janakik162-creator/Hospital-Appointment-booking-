@@ -1,0 +1,513 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+# Store patient and appointment details
+patients = {}
+appointments = {}
+
+patient_id = 1
+appointment_id = 1
+
+# Doctor details
+doctors = {
+    "116 - Dr. Janaki (General Physician)": "116",
+    "117 - Dr. Sandhiya (Cardiologist)": "117",
+    "118 - Dr. Heena Amrin (Neurologist)": "118"
+}
+
+
+# Main window
+root = tk.Tk()
+root.title("Health Care Hospital - Appointment Booking System")
+root.state("zoomed")
+root.configure(bg="#EAF3F8")
+
+
+# Main heading
+heading = tk.Label(
+    root,
+    text="HEALTH CARE HOSPITAL",
+    font=("Arial", 24, "bold"),
+    bg="#1565C0",
+    fg="white",
+    pady=15
+)
+heading.pack(fill="x")
+
+subheading = tk.Label(
+    root,
+    text="Patient Registration and Appointment Booking System",
+    font=("Arial", 13),
+    bg="#EAF3F8",
+    fg="#333333"
+)
+subheading.pack(pady=8)
+
+
+# Scrollable area
+main_frame = tk.Frame(root, bg="#EAF3F8")
+main_frame.pack(fill="both", expand=True)
+
+canvas = tk.Canvas(main_frame, bg="#EAF3F8")
+scrollbar = ttk.Scrollbar(
+    main_frame,
+    orient="vertical",
+    command=canvas.yview
+)
+
+scrollable_frame = tk.Frame(canvas, bg="#EAF3F8")
+
+scrollable_frame.bind(
+    "<Configure>",
+    lambda event: canvas.configure(
+        scrollregion=canvas.bbox("all")
+    )
+)
+
+canvas.create_window(
+    (0, 0),
+    window=scrollable_frame,
+    anchor="nw"
+)
+
+canvas.configure(yscrollcommand=scrollbar.set)
+
+canvas.pack(side="left", fill="both", expand=True)
+scrollbar.pack(side="right", fill="y")
+
+
+# Mouse scrolling
+def mouse_scroll(event):
+    canvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+
+
+canvas.bind_all("<MouseWheel>", mouse_scroll)
+
+
+# Section heading function
+def section_title(parent, text):
+    tk.Label(
+        parent,
+        text=text,
+        font=("Arial", 16, "bold"),
+        bg="#D6EAF8",
+        fg="#154360",
+        anchor="w",
+        padx=10,
+        pady=8
+    ).pack(fill="x", pady=8)
+
+
+# Patient Registration
+section_title(scrollable_frame, "1. PATIENT REGISTRATION")
+
+patient_frame = tk.Frame(scrollable_frame, bg="white", padx=20, pady=15)
+patient_frame.pack(fill="x", padx=20)
+
+tk.Label(patient_frame, text="Patient Name:", bg="white").grid(
+    row=0, column=0, sticky="w", pady=7
+)
+name_entry = tk.Entry(patient_frame, width=35)
+name_entry.grid(row=0, column=1, pady=7)
+
+tk.Label(patient_frame, text="Age:", bg="white").grid(
+    row=1, column=0, sticky="w", pady=7
+)
+age_entry = tk.Entry(patient_frame, width=35)
+age_entry.grid(row=1, column=1, pady=7)
+
+tk.Label(patient_frame, text="Gender:", bg="white").grid(
+    row=2, column=0, sticky="w", pady=7
+)
+gender_box = ttk.Combobox(
+    patient_frame,
+    values=["Male", "Female", "Other"],
+    width=32,
+    state="readonly"
+)
+gender_box.grid(row=2, column=1, pady=7)
+
+tk.Label(patient_frame, text="Phone Number:", bg="white").grid(
+    row=3, column=0, sticky="w", pady=7
+)
+phone_entry = tk.Entry(patient_frame, width=35)
+phone_entry.grid(row=3, column=1, pady=7)
+
+tk.Label(patient_frame, text="Email:", bg="white").grid(
+    row=4, column=0, sticky="w", pady=7
+)
+email_entry = tk.Entry(patient_frame, width=35)
+email_entry.grid(row=4, column=1, pady=7)
+
+tk.Label(patient_frame, text="Address:", bg="white").grid(
+    row=5, column=0, sticky="w", pady=7
+)
+address_entry = tk.Entry(patient_frame, width=35)
+address_entry.grid(row=5, column=1, pady=7)
+
+
+# Register patient function
+def register_patient():
+    global patient_id
+
+    name = name_entry.get().strip()
+    age = age_entry.get().strip()
+    gender = gender_box.get()
+    phone = phone_entry.get().strip()
+    email = email_entry.get().strip()
+    address = address_entry.get().strip()
+
+    if not name or not age or not gender or not phone:
+        messagebox.showerror(
+            "Error",
+            "Please enter Name, Age, Gender and Phone Number."
+        )
+        return
+
+    if not age.isdigit():
+        messagebox.showerror("Error", "Enter a valid age.")
+        return
+
+    patients[patient_id] = {
+        "name": name,
+        "age": age,
+        "gender": gender,
+        "phone": phone,
+        "email": email,
+        "address": address
+    }
+
+    messagebox.showinfo(
+        "Success",
+        f"Patient registered successfully!\nPatient ID: {patient_id}"
+    )
+
+    patient_id += 1
+
+    name_entry.delete(0, tk.END)
+    age_entry.delete(0, tk.END)
+    gender_box.set("")
+    phone_entry.delete(0, tk.END)
+    email_entry.delete(0, tk.END)
+    address_entry.delete(0, tk.END)
+
+
+tk.Button(
+    patient_frame,
+    text="Register Patient",
+    command=register_patient,
+    bg="#1565C0",
+    fg="white",
+    font=("Arial", 11, "bold"),
+    padx=15,
+    pady=5
+).grid(row=6, column=1, pady=12, sticky="w")
+
+
+# View Doctors
+section_title(scrollable_frame, "2. AVAILABLE DOCTORS")
+
+doctor_frame = tk.Frame(scrollable_frame, bg="white", padx=20, pady=15)
+doctor_frame.pack(fill="x", padx=20)
+
+doctor_table = ttk.Treeview(
+    doctor_frame,
+    columns=("ID", "Doctor Name", "Specialization"),
+    show="headings",
+    height=3
+)
+
+doctor_table.heading("ID", text="Doctor ID")
+doctor_table.heading("Doctor Name", text="Doctor Name")
+doctor_table.heading("Specialization", text="Specialization")
+
+doctor_table.column("ID", width=150)
+doctor_table.column("Doctor Name", width=250)
+doctor_table.column("Specialization", width=250)
+
+doctor_table.pack(fill="x")
+
+doctor_table.insert(
+    "", "end",
+    values=("116", "Dr. Janaki", "General Physician")
+)
+
+doctor_table.insert(
+    "", "end",
+    values=("117", "Dr. Sandhiya", "Cardiologist")
+)
+
+doctor_table.insert(
+    "", "end",
+    values=("118", "Dr. Heena Amrin", "Neurologist")
+)
+
+
+# Book Appointment
+section_title(scrollable_frame, "3. BOOK APPOINTMENT")
+
+booking_frame = tk.Frame(scrollable_frame, bg="white", padx=20, pady=15)
+booking_frame.pack(fill="x", padx=20)
+
+tk.Label(booking_frame, text="Patient ID:", bg="white").grid(
+    row=0, column=0, sticky="w", pady=7
+)
+booking_patient_entry = tk.Entry(booking_frame, width=35)
+booking_patient_entry.grid(row=0, column=1, pady=7)
+
+tk.Label(booking_frame, text="Select Doctor:", bg="white").grid(
+    row=1, column=0, sticky="w", pady=7
+)
+doctor_box = ttk.Combobox(
+    booking_frame,
+    values=list(doctors.keys()),
+    width=32,
+    state="readonly"
+)
+doctor_box.grid(row=1, column=1, pady=7)
+
+tk.Label(booking_frame, text="Appointment Date:", bg="white").grid(
+    row=2, column=0, sticky="w", pady=7
+)
+date_entry = tk.Entry(booking_frame, width=35)
+date_entry.grid(row=2, column=1, pady=7)
+
+tk.Label(booking_frame, text="Appointment Time:", bg="white").grid(
+    row=3, column=0, sticky="w", pady=7
+)
+time_entry = tk.Entry(booking_frame, width=35)
+time_entry.grid(row=3, column=1, pady=7)
+
+tk.Label(booking_frame, text="Reason for Visit:", bg="white").grid(
+    row=4, column=0, sticky="w", pady=7
+)
+reason_entry = tk.Entry(booking_frame, width=35)
+reason_entry.grid(row=4, column=1, pady=7)
+
+
+# Appointment booking function
+def book_appointment():
+    global appointment_id
+
+    try:
+        p_id = int(booking_patient_entry.get())
+    except ValueError:
+        messagebox.showerror("Error", "Enter a valid Patient ID.")
+        return
+
+    if p_id not in patients:
+        messagebox.showerror("Error", "Patient ID not found. Register first.")
+        return
+
+    doctor = doctor_box.get()
+    date = date_entry.get().strip()
+    time = time_entry.get().strip()
+    reason = reason_entry.get().strip()
+
+    if not doctor or not date or not time or not reason:
+        messagebox.showerror(
+            "Error",
+            "Please fill all appointment details."
+        )
+        return
+
+    # Automatically complete the previous pending appointment
+    for old_id in sorted(appointments.keys(), reverse=True):
+        if appointments[old_id]["status"] == "Pending":
+            appointments[old_id]["status"] = "Completed"
+            break
+
+    # Create the new appointment
+    appointments[appointment_id] = {
+        "patient_id": p_id,
+        "patient_name": patients[p_id]["name"],
+        "doctor": doctor,
+        "date": date,
+        "time": time,
+        "reason": reason,
+        "status": "Pending"
+    }
+
+    messagebox.showinfo(
+        "Appointment Booked",
+        f"Appointment booked successfully!\n"
+        f"Appointment ID: {appointment_id}\n"
+        f"Status: Pending"
+    )
+
+    appointment_id += 1
+
+    booking_patient_entry.delete(0, tk.END)
+    doctor_box.set("")
+    date_entry.delete(0, tk.END)
+    time_entry.delete(0, tk.END)
+    reason_entry.delete(0, tk.END)
+
+    show_appointments()
+
+
+tk.Button(
+    booking_frame,
+    text="Book Appointment",
+    command=book_appointment,
+    bg="#138D75",
+    fg="white",
+    font=("Arial", 11, "bold"),
+    padx=15,
+    pady=5
+).grid(row=5, column=1, pady=12, sticky="w")
+
+
+# View Appointments
+section_title(scrollable_frame, "4. APPOINTMENT DETAILS")
+
+appointment_frame = tk.Frame(
+    scrollable_frame,
+    bg="white",
+    padx=20,
+    pady=15
+)
+appointment_frame.pack(fill="x", padx=20)
+
+appointment_table = ttk.Treeview(
+    appointment_frame,
+    columns=(
+        "Appointment ID",
+        "Patient Name",
+        "Doctor",
+        "Date",
+        "Time",
+        "Status"
+    ),
+    show="headings",
+    height=6
+)
+
+for column in (
+    "Appointment ID",
+    "Patient Name",
+    "Doctor",
+    "Date",
+    "Time",
+    "Status"
+):
+    appointment_table.heading(column, text=column)
+    appointment_table.column(column, width=150)
+
+appointment_table.pack(fill="x")
+
+
+def show_appointments():
+    for item in appointment_table.get_children():
+        appointment_table.delete(item)
+
+    for a_id, details in appointments.items():
+        appointment_table.insert(
+            "",
+            "end",
+            values=(
+                a_id,
+                details["patient_name"],
+                details["doctor"],
+                details["date"],
+                details["time"],
+                details["status"]
+            )
+        )
+
+
+# Track Appointment
+section_title(scrollable_frame, "5. TRACK APPOINTMENT STATUS")
+
+track_frame = tk.Frame(scrollable_frame, bg="white", padx=20, pady=15)
+track_frame.pack(fill="x", padx=20)
+
+tk.Label(
+    track_frame,
+    text="Enter Appointment ID:",
+    bg="white"
+).grid(row=0, column=0, padx=5, pady=10)
+
+track_entry = tk.Entry(track_frame, width=25)
+track_entry.grid(row=0, column=1, padx=5, pady=10)
+
+status_label = tk.Label(
+    track_frame,
+    text="Appointment Status: ",
+    font=("Arial", 12, "bold"),
+    bg="white",
+    fg="#154360"
+)
+status_label.grid(row=1, column=0, columnspan=2, pady=10)
+
+
+def track_appointment():
+    try:
+        a_id = int(track_entry.get())
+    except ValueError:
+        messagebox.showerror("Error", "Enter a valid Appointment ID.")
+        return
+
+    if a_id in appointments:
+        details = appointments[a_id]
+
+        status_label.config(
+            text=f"Appointment Status: {details['status']}"
+        )
+
+        messagebox.showinfo(
+            "Appointment Details",
+            f"Appointment ID: {a_id}\n"
+            f"Patient Name: {details['patient_name']}\n"
+            f"Doctor: {details['doctor']}\n"
+            f"Date: {details['date']}\n"
+            f"Time: {details['time']}\n"
+            f"Reason: {details['reason']}\n"
+            f"Status: {details['status']}"
+        )
+    else:
+        status_label.config(text="Appointment Status: Not Found")
+        messagebox.showerror("Error", "Appointment ID not found.")
+
+
+tk.Button(
+    track_frame,
+    text="Track Status",
+    command=track_appointment,
+    bg="#7D3C98",
+    fg="white",
+    font=("Arial", 11, "bold"),
+    padx=15,
+    pady=5
+).grid(row=0, column=2, padx=10)
+
+
+# Contact Information
+section_title(scrollable_frame, "6. CONTACT INFORMATION")
+
+contact_frame = tk.Frame(
+    scrollable_frame,
+    bg="white",
+    padx=20,
+    pady=15
+)
+contact_frame.pack(fill="x", padx=20, pady=10)
+
+contact_text = (
+    "Health Care Hospital\n"
+    "Phone: 7880947300\n"
+    "Email: healthcare@gmail.com\n"
+    "Location: Chennai, Tamil Nadu"
+)
+
+tk.Label(
+    contact_frame,
+    text=contact_text,
+    font=("Arial", 12),
+    bg="white",
+    justify="left"
+).pack(anchor="w")
+
+
+# Run the application
+root.mainloop()
